@@ -9,6 +9,7 @@ artifacts/**/*.onnx
 image/wheelhouse/
 image/runtime-freeze.txt
 image/*.tar
+image/*.tar.gz
 image/*.qcow2
 checks/.venv/
 .env

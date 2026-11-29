@@ -1,6 +1,46 @@
 # 教师镜像准备包
 
-当前交付是镜像源文件和构建/验收步骤，尚无已打包的 VM、容器镜像或已发布 RoboGo 模板。RoboGo 与算力自由接入格式、GPU 调度和图形访问方式尚待供应方确认。
+`image/Dockerfile` 用于构建 Linux x86_64 的 NVIDIA GPU 训练镜像。RoboGo 和算力自由的镜像接入方式、GPU 调度和图形访问方式仍需各平台确认。
+
+## Docker 训练镜像
+
+镜像复用课程安装器和 MotrixLab 的 `uv.lock`，包含 Python 3.12、CUDA 12.8 版 PyTorch、MotrixSim、MicroDuck 网格和教程使用的两个固定检查点。构建可在无 GPU 的 Linux Docker 主机执行。Windows 无 WSL 时，可通过 SSH 在同一台 Linux 构建机或租赁实例上执行。运行 GPU 训练时，实例需要支持 CUDA 12.8 的 NVIDIA 驱动和 NVIDIA Container Toolkit，或由算力平台完成等效的 GPU 注入。
+
+在仓库根目录构建。能访问国内依赖镜像的构建主机可加 `--build-arg PACKAGE_SOURCE=mirror`，下载失败时安装器会尝试官方源。
+
+```sh
+docker build --platform linux/amd64 -f image/Dockerfile -t microduck-workshop:cu128 .
+docker run --rm --network none microduck-workshop:cu128
+docker run --rm --gpus all --network none microduck-workshop:cu128 \
+  sh tools/lesson.sh check --require-cuda
+```
+
+构建时会离线创建 MotrixSim 环境并 reset。随后两条 `docker run` 命令分别验证离线依赖及检查点、GPU 可见性。用真实短训验证 FastSAC 和 checkpoint 保存。镜像默认以 UID/GID `1000:1000` 运行，平台挂载的输出目录需允许该用户写入。每个学员实例使用独立持久盘。
+
+```sh
+docker volume create microduck-outputs
+docker run --rm --gpus all --network none \
+  -v microduck-outputs:/opt/microduck-course/outputs \
+  microduck-workshop:cu128 \
+  microduck-course train --classroom configs/teacher_local_smoke.yaml \
+    --from-scratch --student cloud-smoke
+docker run --rm --network none \
+  -v microduck-outputs:/opt/microduck-course/outputs \
+  microduck-workshop:cu128 ls -l outputs/training_outputs/cloud-smoke
+```
+
+验收时核对运行清单的 `status: completed`、`checkpoint` 和 `checkpoint_sha256`，并检查 `motrix_runs` 下的训练指标。使用教程的固定检查点续训时，在同样的 GPU 和持久盘设置下将容器命令换成 `sh tools/lesson.sh train --steps 256 --yaw-weight -25`。该入口使用 512 个并行环境，资源需求高于 32 环境短训。`microduck-course train` 的课堂 `starter` 由 `configs/policies.yaml` 单独登记。
+
+平台支持从仓库拉取镜像时，使用平台指定的镜像仓库和标签。支持上传 Docker 归档时，在构建机导出下面的文件。
+
+```sh
+docker save -o image/microduck-workshop-cu128.tar microduck-workshop:cu128
+gzip image/microduck-workshop-cu128.tar
+```
+
+平台的 Docker 配置需映射输出持久盘到 `/opt/microduck-course/outputs`。如需持久化 `collect` 生成的提交包，再挂载 `/opt/microduck-course/submissions`。交互窗口与离屏录像需要在目标平台验证图形环境和驱动能力。
+
+## 整机模板准备
 
 推荐先在平台提供的一台 Linux GPU 测试实例中验证，整套课程放在 `/opt/microduck-course` 或平台分配的课程工作目录。每人获得可写工作副本和独立 outputs，不让 50 人共写教师目录。
 
