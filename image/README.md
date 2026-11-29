@@ -6,7 +6,7 @@
 
 镜像复用课程安装器和 MotrixLab 的 `uv.lock`，包含 Python 3.12、CUDA 12.8 版 PyTorch、MotrixSim、MicroDuck 网格和教程使用的两个固定检查点。构建可在无 GPU 的 Linux Docker 主机执行。Windows 无 WSL 时，可通过 SSH 在同一台 Linux 构建机或租赁实例上执行。运行 GPU 训练时，实例需要支持 CUDA 12.8 的 NVIDIA 驱动和 NVIDIA Container Toolkit，或由算力平台完成等效的 GPU 注入。
 
-在仓库根目录构建。能访问国内依赖镜像的构建主机可加 `--build-arg PACKAGE_SOURCE=mirror`，下载失败时安装器会尝试官方源。
+在仓库根目录构建。使用 `--build-arg PACKAGE_SOURCE=mirror` 可优先从国内镜像下载 Debian、Python 和 PyTorch 依赖，下载失败时回退到官方源。MotrixSim SDK 仍使用 Motphys 源。
 
 ```sh
 docker build --platform linux/amd64 -f image/Dockerfile -t microduck-workshop:cu128 .

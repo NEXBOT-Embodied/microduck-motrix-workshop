@@ -1,14 +1,32 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12-slim-bookworm
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /usr/local/bin/uv
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl libegl1 libgl1 libglib2.0-0 libgomp1 \
-        libvulkan1 libx11-6 libxcursor1 libxi6 libxinerama1 libxkbcommon0 libxrandr2 \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 1000 microduck \
-    && useradd --uid 1000 --gid 1000 --create-home microduck
+ARG PACKAGE_SOURCE=official
+RUN <<'SH'
+set -eu
+sources=/etc/apt/sources.list.d/debian.sources
+sed -i 's|http://deb.debian.org|https://deb.debian.org|g' "$sources"
+install_packages() {
+    apt-get -o APT::Update::Error-Mode=any update && \
+        apt-get install -y --no-install-recommends \
+            ca-certificates curl libegl1 libgl1 libglib2.0-0 libgomp1 \
+            libvulkan1 libx11-6 libxcursor1 libxi6 libxinerama1 libxkbcommon0 libxrandr2
+}
+case "$PACKAGE_SOURCE" in
+    mirror)
+        sed -i 's|https://deb.debian.org|https://mirrors.ustc.edu.cn|g' "$sources"
+        if ! install_packages; then
+            sed -i 's|https://mirrors.ustc.edu.cn|https://deb.debian.org|g' "$sources"
+            install_packages
+        fi
+        ;;
+    official) install_packages ;;
+    *) printf '%s\n' 'PACKAGE_SOURCE must be official or mirror' >&2; exit 2 ;;
+esac
+rm -rf /var/lib/apt/lists/*
+groupadd --gid 1000 microduck
+useradd --uid 1000 --gid 1000 --create-home microduck
+SH
 
 WORKDIR /opt/microduck-course
 ENV MICRODUCK_COURSE_ROOT=/opt/microduck-course \
@@ -27,7 +45,6 @@ COPY configs/ ./configs/
 COPY models/ ./models/
 COPY policies/ ./policies/
 
-ARG PACKAGE_SOURCE=official
 RUN --mount=type=cache,target=/root/.cache/uv \
     case "$PACKAGE_SOURCE" in \
         official) set -- --official ;; \
@@ -35,7 +52,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
         *) printf '%s\n' 'PACKAGE_SOURCE must be official or mirror' >&2; exit 2 ;; \
     esac \
     && UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never sh install.sh --gpu cuda "$@" \
-    && uv pip check --python "$COURSE_PYTHON" \
+    && .venv-tools/uv pip check --python "$COURSE_PYTHON" \
+    && rm -f .venv-tools/uv \
     && "$COURSE_PYTHON" -c 'import torch; assert torch.version.cuda == "12.8", torch.__version__' \
     && rm -f outputs/local_tutorial/environment_check.json \
     && install -d -o microduck -g microduck outputs outputs/local_tutorial submissions
