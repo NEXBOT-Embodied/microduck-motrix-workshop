@@ -1,7 +1,8 @@
-"""Small local entry point for the two audited MotrixSim teaching checkpoints.
+"""Small local entry point for the audited MotrixSim teaching checkpoints.
 
 Examples (use the prepared runtime Python, from the course directory)::
     python tools/local_tutorial.py check
+    python tools/local_tutorial.py play --case a
     python tools/local_tutorial.py play --case straight
     python tools/local_tutorial.py train --steps 256 --yaw-weight -25 --render --dry-run
 
@@ -42,6 +43,19 @@ PROFILES = {
     -25.0: "forward_heading_rate_strong_v1",
 }
 CASES = {
+    "a": {
+        "course_run": "teacher_group_a/20261205T154326Z-994f01e9",
+        "upstream_run": "26-12-05_23-43-26-845934",
+        "checkpoint": "checkpoints/latest.pt",
+        "sha256": "380b9b8df85b246def86c2aacd1ade4dd558fbf56ecd1e9a912070659fdcabec",
+        "course_config_sha256": "9093e166cce8e49f9c01b986ee146ec9b2874f14787fc167d7e721b59951f89c",
+        "metadata_sha256": "378e227c16b58cdfbe7d0303cbc18bd1d725f45b70b10c0a6667b82eb78347cb",
+        "task_config_sha256": "f120292c35d58b9859dc7d78f6b034bdaf4815a6edb9bf755e47dbc790f8a591",
+        "global_step": 26256,
+        "update_idx": 73681,
+        "short": "A 组参考模型",
+        "label": "A 组参考：教师用 configs/walking_constraints_A.yaml 从课堂起步模型续训256轮；仅经本机试走，未做正式行走验收",
+    },
     "drift": {
         "course_run": "teacher_forward_pilot/20261108T151558Z-45791b71",
         "upstream_run": "26-11-08_23-15-59-615831",
@@ -52,6 +66,7 @@ CASES = {
         "task_config_sha256": "f0e87d8b1c33d32aa439e3f893545ae23a5a5575ef89f0725471f2e33df0069a",
         "global_step": 18000,
         "update_idx": 65680,
+        "short": "走偏示例",
         "label": "走偏示例：用于观察方向偏移；原训练作业已完成",
     },
     "straight": {
@@ -64,6 +79,7 @@ CASES = {
         "task_config_sha256": "4859b2ff2da83e993dec2e4f24e9b173eac9cdb666adc0b2dd547b38cff3f529",
         "global_step": 26000,
         "update_idx": 73489,
+        "short": "直行候选",
         "label": "直行候选：严格测试通过5/6；尚未通过课堂行走验收",
     },
 }
@@ -93,7 +109,7 @@ def emit(value: dict) -> None:
             print("下一步：用 play-trained --latest 回放最近完成的续训。" if value.get("student") == "local_tutorial"
                   else "这是从零训练的独立结果；不会替换续训模型。")
         elif status == "starting_playback":
-            print("正在播放：" + ("走偏示例" if value["case"] == "drift" else "直行候选"))
+            print("正在播放：" + CASES[value["case"]]["short"])
             print("正在生成回放视频，不弹出窗口。" if value["mode"] == "headless_video"
                   else "窗口打开后即可观察小鸭子；关闭仿真窗口后回到终端。")
             print("播放已有模型不会继续训练。")
@@ -221,7 +237,7 @@ def check(*, brief: bool = False, require_cuda: bool = False) -> int:
         print(f"使用的 Python：{sys.executable}")
         print(f"训练设备：{versions.get('gpu') or versions['training_device'] or '未检测到'}")
         for name, result in results.items():
-            label = "走偏示例" if name == "drift" else "直行候选"
+            label = CASES[name]["short"]
             print(f"{label}：" + ("文件和模型已核对" if result["status"] != "failed" else result["error"]))
         for name, found in dependencies.items():
             if not found:
@@ -443,7 +459,7 @@ def yaw_weight(value: str) -> float:
 
 
 def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="本机真实MotrixSim教程：查看走偏示例和直行候选，从课堂起步模型继续训练。")
+    p = argparse.ArgumentParser(description="本机真实MotrixSim教程：查看A组参考模型、走偏示例和直行候选，从课堂起步模型继续训练。")
     commands = p.add_subparsers(dest="command", required=True)
     checking = commands.add_parser("check", help="只读核对固定权重、完整训练状态、依赖与CUDA；不创建仿真")
     checking.add_argument("--brief", action="store_true", help="显示简洁中文结论，并保存完整检查报告")

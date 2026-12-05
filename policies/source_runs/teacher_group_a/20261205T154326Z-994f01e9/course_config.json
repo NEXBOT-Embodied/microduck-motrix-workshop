@@ -1,0 +1,377 @@
+{
+  "teacher_task_profile": "forward_heading_rate_mid_v1",
+  "course": {
+    "title": "上海张江谋先飞 12 月 6 日小鸭子教学",
+    "task": "microduck-course-flat",
+    "base_task": "microduck-walk-flat",
+    "simulator": "motrixsim",
+    "algorithm": "motrix.fastsac",
+    "upstream_commit": "1ddb9743c220c3a1e234ea0237d5ce9cc56d0499",
+    "upstream_path": "upstream/MotrixLab"
+  },
+  "runtime": {
+    "seed": 42,
+    "num_envs": 512,
+    "play_num_envs": 1,
+    "additional_iterations": 256,
+    "device": "cuda",
+    "cpu_threads": 4,
+    "logging_interval": 200,
+    "checkpoint_interval": 1000,
+    "capacity_status": "teacher_local_pretraining_not_student_quota"
+  },
+  "fastsac": {
+    "device": "cuda",
+    "agent": {
+      "actor_learning_rate": 0.0003,
+      "critic_learning_rate": 0.0003,
+      "alpha_learning_rate": 0.0003,
+      "weight_decay": 0.001,
+      "max_grad_norm": 0.0,
+      "actor_hidden_dim": 512,
+      "critic_hidden_dim": 768,
+      "num_q_networks": 2,
+      "use_layer_norm": true,
+      "use_tanh": true,
+      "log_std_max": 0.0,
+      "log_std_min": -5.0,
+      "num_atoms": 101,
+      "v_min": -20.0,
+      "v_max": 20.0,
+      "gamma": 0.97,
+      "tau": 0.125,
+      "alpha_init": 0.01,
+      "use_autotune": true,
+      "target_entropy_ratio": -0.1,
+      "buffer_size": 1024,
+      "num_steps": 1,
+      "batch_size": 2048,
+      "learning_starts": 64,
+      "policy_frequency": 4,
+      "num_updates": 1,
+      "obs_normalization": true,
+      "compile": false,
+      "amp": false,
+      "amp_dtype": "bf16"
+    },
+    "trainer": {
+      "num_learning_iterations": 28000,
+      "async_options": {
+        "ring_capacity": 64,
+        "utd_mode": "strict",
+        "weight_publish_interval": 4,
+        "weight_poll_interval": 1,
+        "max_ingest_per_iter": 8,
+        "idle_sleep_s": 0.0005,
+        "collector_inference_device": "cuda",
+        "collector_compile": true,
+        "collector_amp": true,
+        "collector_amp_dtype": "fp16",
+        "learner_cpu_cores": null,
+        "collector_cpu_cores": null,
+        "transition_ipc": "auto",
+        "weight_ipc": "auto",
+        "weight_ipc_min_bytes": 16777216,
+        "num_collectors": 1,
+        "cpus_per_collector": null,
+        "num_learners": 1,
+        "learner_devices": null
+      }
+    },
+    "asynchronous": false
+  },
+  "evaluation": {
+    "preset": "forward_walk_trial",
+    "command": [
+      0.2,
+      0.0,
+      0.0
+    ],
+    "seed": 42,
+    "status": "unverified_trial_not_walking_acceptance"
+  },
+  "paths": {
+    "policies": "configs/policies.yaml",
+    "outputs": "outputs/training_outputs",
+    "submissions": "submissions"
+  },
+  "acceptance": {
+    "walking_policy_status": "teacher_straight_trial_not_yet_evaluated",
+    "image_status": "preparation_only",
+    "sim2sim_status": "second_engine_not_selected"
+  },
+  "training_visualization": {
+    "enabled": false,
+    "record": true,
+    "render_every_steps": 10,
+    "record_fps": 15,
+    "width": 960,
+    "height": 540,
+    "record_every_iterations": 1000,
+    "clip_iterations": 250,
+    "max_recorded_frames": 1500,
+    "realtime": true,
+    "startup_hold_seconds": 20
+  },
+  "experiment": {
+    "action_rate_multiplier": 1.0
+  },
+  "walking_constraints": {
+    "schema_version": 1,
+    "task": {
+      "max_episode_seconds": 20.0,
+      "ctrl_dt": 0.02,
+      "sim": {
+        "dt": 0.005,
+        "solver_iterations": 6,
+        "solver_tolerance": 0.0001,
+        "gravity": null
+      },
+      "commands": {
+        "walk": {
+          "vel_limit": [
+            [
+              0.12,
+              0.0,
+              0.0
+            ],
+            [
+              0.25,
+              0.0,
+              0.0
+            ]
+          ],
+          "resampling_time": 10.0,
+          "ctrl_dt": 0.02,
+          "stand_prob": 0.0,
+          "gait_period": 0.5,
+          "gait_period_randomization_width": 0.0,
+          "curriculum_enabled": true,
+          "initial_scale": 0.5,
+          "min_scale": 0.5,
+          "max_scale": 1.0,
+          "level_down_threshold": 150.0,
+          "level_up_threshold": 750.0,
+          "degree": 0.001
+        }
+      },
+      "rewards": {
+        "tracking_lin_vel": {
+          "weight": 18.0,
+          "sigma": 0.02,
+          "command_name": "walk",
+          "body": "robot"
+        },
+        "tracking_ang_vel": {
+          "weight": 3.0,
+          "sigma": 0.15,
+          "command_name": "walk",
+          "body": "robot"
+        },
+        "penalty_heading_rate": {
+          "weight": -20.0,
+          "sigma": 0.015,
+          "body": "robot"
+        },
+        "penalty_ang_vel_xy": {
+          "weight": -1.0
+        },
+        "penalty_orientation": {
+          "weight": -10.0
+        },
+        "penalty_action_rate": {
+          "weight": -0.5
+        },
+        "feet_phase": {
+          "weight": 6.0,
+          "swing_height": 0.04,
+          "feet_phase_sigma": 0.002,
+          "sole_l_site": "left_foot",
+          "sole_r_site": "right_foot",
+          "ground_geom": "floor"
+        },
+        "penalty_close_feet_xy": {
+          "weight": -10.0,
+          "close_feet_threshold": 0.05
+        },
+        "penalty_feet_ori": {
+          "weight": -5.0
+        },
+        "alive": {
+          "weight": 2.0
+        },
+        "pose": {
+          "weight": -0.5,
+          "pose_weights": {
+            "left_hip_yaw": 5.0,
+            "left_hip_roll": 1.0,
+            "left_hip_pitch": 0.01,
+            "left_knee": 0.01,
+            "left_ankle": 5.0,
+            "neck_pitch": 50.0,
+            "head_pitch": 50.0,
+            "head_yaw": 50.0,
+            "head_roll": 50.0,
+            "right_hip_yaw": 5.0,
+            "right_hip_roll": 1.0,
+            "right_hip_pitch": 0.01,
+            "right_knee": 0.01,
+            "right_ankle": 5.0
+          }
+        }
+      },
+      "actions": {
+        "joint_position": {
+          "action_scale": 0.5,
+          "action_scales_by_effort_limit_over_p_gain": false,
+          "action_delay_steps": [
+            0,
+            0
+          ],
+          "actuator_names": null
+        }
+      },
+      "terminations": {
+        "colliding": {
+          "termination_geoms": [
+            "trunk_collision"
+          ],
+          "ground_geom": "floor"
+        }
+      },
+      "sim_reset": {
+        "humanoid_state": {
+          "spawn_xy_range": 0.0,
+          "ground_geom": "floor",
+          "randomization": {
+            "enabled": false,
+            "kp_scale_range": [
+              1.0,
+              1.0
+            ],
+            "damping_scale_range": [
+              1.0,
+              1.0
+            ],
+            "sliding_friction_range": null,
+            "link_mass_scale_range": [
+              1.0,
+              1.0
+            ],
+            "base_mass_offset_range": [
+              0.0,
+              0.0
+            ],
+            "base_com_offset_noise": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "observations": {
+        "policy": {
+          "base_ang_vel": {
+            "body": "robot",
+            "scale": 0.25,
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "projected_gravity": {
+            "body": "robot",
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "command": {
+            "command_name": "walk"
+          },
+          "joint_pos": {
+            "body": "robot",
+            "scale": 1.0,
+            "noise": {
+              "amplitude": 0.01
+            }
+          },
+          "joint_vel": {
+            "body": "robot",
+            "scale": 0.05,
+            "noise": {
+              "amplitude": 0.1
+            }
+          },
+          "actions": {
+            "action_name": "joint_position"
+          },
+          "sin_phase": {
+            "offset": 0,
+            "size": 2
+          },
+          "cos_phase": {
+            "offset": 2,
+            "size": 2
+          }
+        },
+        "value": {
+          "base_lin_vel": {
+            "body": "robot",
+            "scale": 2.0,
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "base_ang_vel": {
+            "body": "robot",
+            "scale": 0.25,
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "projected_gravity": {
+            "body": "robot",
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "command": {
+            "command_name": "walk"
+          },
+          "joint_pos": {
+            "body": "robot",
+            "scale": 1.0,
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "joint_vel": {
+            "body": "robot",
+            "scale": 0.05,
+            "noise": {
+              "amplitude": 0.0
+            }
+          },
+          "actions": {
+            "action_name": "joint_position"
+          },
+          "sin_phase": {
+            "offset": 0,
+            "size": 2
+          },
+          "cos_phase": {
+            "offset": 2,
+            "size": 2
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "command": [
+        0.2,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

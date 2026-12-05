@@ -1,6 +1,6 @@
 # MicroDuck × Motrix 行走强化学习工作坊
 
-用 MotrixLab 训练 MicroDuck，在 MotrixSim 中观察行走。第一版提供两份教学模型、带中文注释的行走配置，以及修改参数、训练、回放和录制的统一入口。
+用 MotrixLab 训练 MicroDuck，在 MotrixSim 中观察行走。第一版提供三份教学模型（A 组参考模型、走偏示例、直行候选）、带中文注释的行走配置，以及修改参数、训练、回放和录制的统一入口。
 
 ## 教学资料
 
@@ -18,38 +18,38 @@
 
 ```powershell
 .\tools\lesson.cmd check --brief
+.\tools\lesson.cmd play --case a
 .\tools\lesson.cmd play --case drift
 .\tools\lesson.cmd play --case straight
 ```
 
-完成当前案例回放并关闭仿真窗口后，再执行下一条命令。`drift` 是走偏示例；`straight` 是直行候选，也是课堂续训的起始模型。
+完成当前案例回放并关闭仿真窗口后，再执行下一条命令。`a` 是 A 组参考模型：教师用 `configs/walking_constraints_A.yaml` 从课堂起步模型续训 256 轮得到的模型，供学员与自己的 B 组结果对照。`drift` 是走偏示例；`straight` 是直行候选，也是课堂续训的起始模型。
 
 ## 奖励参数对照实验
 
-用文本编辑器打开 `configs/walking_constraints.yaml`。
-
-修改字段为 `task.rewards.penalty_heading_rate.weight`。A 组保留 `-20.0`，B 组改为 `-25.0`，其余参数保持一致。每组依次执行：
+A 组模型已随工程提供，学员只需完成 B 组实验。复制 `configs/walking_constraints_A.yaml`，将副本命名为 `walking_constraints_B.yaml`，把其中的 `task.rewards.penalty_heading_rate.weight` 从 `-20.0` 改为 `-25.0`，其余参数保持一致。然后依次执行：
 
 ```powershell
-.\tools\lesson.cmd train --steps 256 --constraints configs/walking_constraints.yaml --dry-run
-.\tools\lesson.cmd train --steps 256 --constraints configs/walking_constraints.yaml --render
+.\tools\lesson.cmd train --steps 256 --constraints configs/walking_constraints_B.yaml --dry-run
+.\tools\lesson.cmd train --steps 256 --constraints configs/walking_constraints_B.yaml --render
 .\tools\lesson.cmd play-trained --latest
 .\tools\lesson.cmd play-trained --latest --record --seconds 20
 ```
 
-上述命令依次完成参数核对、训练、回放及视频保存。`256` 表示新增的并行采样循环数，用于验证操作流程。A 组完成并保存结果后，再执行 B 组实验。训练结果位于 `outputs/training_outputs/local_tutorial/`。
+上述命令依次完成参数核对、训练、回放及视频保存，随后用 `play --case a` 回放 A 组参考模型并对照观察。`256` 表示新增的并行采样循环数，用于验证操作流程。训练结果位于 `outputs/training_outputs/local_tutorial/`。完成 B 组后，可以再次复制配置做拓展实验：继续加大这一权重，或保持 `-20.0` 不变、改用其他参数。
 
 ## 工程结构与核心算法
 
 | 功能 | 文件或目录 |
 | --- | --- |
 | 全部行走约束与中文注释 | `configs/walking_constraints.yaml` |
+| A 组参考配置（B 组练习的复制来源） | `configs/walking_constraints_A.yaml` |
 | YAML 加载与任务配置 | `src/microduck_course/constraints.py` |
 | 教学任务与航向变化率惩罚 | `src/microduck_course/task.py`、`heading_rewards.py` |
 | 训练和回放适配 | `src/microduck_course/runtime.py` |
 | FastSAC 的 Actor、Critic 与经验池 | `upstream/MotrixLab/motrix_rl_builtin/src/motrix_rl_builtin/fastsac/` |
 | MicroDuck 的 MJCF、URDF、网格与关节表 | `models/microduck/` |
-| 两份课堂模型及对应配置 | `policies/source_runs/` |
+| 三份课堂模型及对应配置 | `policies/source_runs/` |
 | 契约检查 | `checks/` |
 
 ## 课前环境准备
